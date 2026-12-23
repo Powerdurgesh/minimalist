@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZeroClick Research Dashboard</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d30;--muted:#9aabc4;--line:#263650}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#edf4ff;font:15px system-ui,Segoe UI,sans-serif}
+main{max-width:1050px;margin:auto;padding:26px 16px}.top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+h1{font-size:clamp(24px,4vw,34px);margin:0 0 6px}.muted{color:var(--muted)}.pill{border:1px solid #1f765b;color:#6ee7b7;padding:7px 12px;border-radius:30px;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:20px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}.metric{font-size:30px;font-weight:700}
+.scenarios{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.scenario{border:1px solid var(--line);border-radius:10px;padding:12px}
+button{background:#1d4ed8;color:white;border:0;border-radius:8px;padding:9px 12px;font-weight:650;cursor:pointer}.secondary{background:#263650}
+.scenario p{font-size:13px;color:var(--muted);min-height:36px}table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:10px 7px;border-bottom:1px solid var(--line)}th{color:var(--muted)}
+.tag{padding:3px 7px;border-radius:20px;background:#24344d}.high{color:#fda4af}.medium{color:#fcd34d}.info{color:#93c5fd}
+.note{margin-top:16px;padding:12px;background:#10213a;border-left:3px solid #60a5fa;border-radius:6px;color:#c8d7ed}
+@media(max-width:600px){table{display:block;overflow-x:auto;white-space:nowrap}}
+</style></head><body><main>
+<div class="top"><div><h1>Android Zero-Click Research Dashboard</h1><div class="muted">Synthetic telemetry · Authenticated remote research lab</div></div><span class="pill">SIMULATION ONLY</span></div>
+<div class="grid">
+<section class="card"><div class="muted">Recorded events</div><div class="metric" id="total">0</div></section>
+<section class="card"><div class="muted">Simulated blocks</div><div class="metric" id="blocked">0</div></section>
+<section class="card"><div class="muted">High severity</div><div class="metric" id="high">0</div></section>
+<section class="card"><div class="muted">Android events</div><div class="metric" id="mobile">0</div></section>
+</div>
+<section class="card"><h2>Dashboard test scenarios</h2><div class="scenarios">
+<div class="scenario"><b>Normal message</b><p>Valid synthetic processing event.</p><button onclick="run('benign_image')">Run</button></div>
+<div class="scenario"><b>Malformed metadata</b><p>Models a parser validation failure.</p><button onclick="run('malformed_metadata')">Run</button></div>
+<div class="scenario"><b>Resource limit</b><p>Models an excessive resource request.</p><button onclick="run('resource_exhaustion')">Run</button></div>
+<div class="scenario"><b>Unexpected format</b><p>Models an unsupported attachment format.</p><button onclick="run('unexpected_format')">Run</button></div>
+</div><p id="message" class="muted"></p></section>
+<section class="card" style="margin-top:14px"><div class="top"><h2>Event timeline</h2><button class="secondary" onclick="refresh()">Refresh</button></div>
+<table><thead><tr><th>Time</th><th>Source</th><th>Scenario</th><th>Severity</th><th>Indicators</th><th>Response</th></tr></thead><tbody id="rows"></tbody></table></section>
+<div class="note"><b>Privacy boundary:</b> Android sends only a fixed scenario identifier and its authorized device token. No message body, contact, file, location, microphone, or camera data is collected.</div>
+</main><script>
+async function refresh(){const r=await fetch('/api/events');const a=await r.json();
+document.getElementById('total').textContent=a.length;
+document.getElementById('blocked').textContent=a.filter(x=>x.blocked).length;
+document.getElementById('high').textContent=a.filter(x=>x.severity==='high').length;
+document.getElementById('mobile').textContent=a.filter(x=>x.source==='android-demo').length;
+document.getElementById('rows').innerHTML=a.length?a.map(x=>`<tr><td>${new Date(x.created_at).toLocaleTimeString()}</td><td>${x.source}</td><td>${x.title}</td><td><span class="tag ${x.severity}">${x.severity}</span></td><td>${x.indicators||'—'}</td><td>${x.blocked?'Blocked':'Allowed'}</td></tr>`).join(''):'<tr><td colspan="6" class="muted">No events recorded yet.</td></tr>'}
+async function run(s){const r=await fetch('/api/simulate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({scenario:s})});const d=await r.json();document.getElementById('message').textContent=d.title||d.error;refresh()}
+refresh();setInterval(refresh,5000);
+</script></body></html>
